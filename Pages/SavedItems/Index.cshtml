@@ -1,0 +1,451 @@
+﻿@page
+@model WebApplication4.Pages.SavedItems.IndexModel
+@{
+    ViewData["Title"] = "Mes Favoris";
+}
+
+<div class="saved-items-container">
+    <div class="saved-header">
+        <div class="header-content">
+            <h1>
+                <span class="heart-icon">❤️</span>
+                Mes Favoris
+            </h1>
+            <p class="subtitle">
+                @Model.SavedItems.Count produit(s) sauvegardé(s)
+            </p>
+        </div>
+
+        @if (Model.SavedItems.Any())
+        {
+            <div class="header-actions">
+                <form method="post" asp-page-handler="ClearAll" class="clear-form">
+                    <button type="submit" class="btn-clear-all" onclick="return confirm('Voulez-vous vraiment supprimer tous les favoris ?')">
+                        🗑️ Tout supprimer
+                    </button>
+                </form>
+            </div>
+        }
+    </div>
+
+    @if (!Model.SavedItems.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">💔</div>
+            <h2>Aucun favori pour le moment</h2>
+            <p>Commencez à sauvegarder vos produits préférés en cliquant sur le ❤️</p>
+            <a asp-page="/Index" class="btn-continue-shopping">
+                Découvrir nos produits
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="saved-items-grid">
+            @foreach (var item in Model.SavedItems)
+            {
+                <div class="saved-item-card">
+                    <div class="card-badge">Sauvegardé</div>
+
+                    <div class="item-image">
+                        @if (!string.IsNullOrEmpty(item.Product?.ImageUrl))
+                        {
+                            <img src="@item.Product.ImageUrl" alt="@item.Product.Name" />
+                        }
+                        else
+                        {
+                            <div class="placeholder-image">
+                                <span>📦</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="item-details">
+                        <h3 class="item-name">@item.Product?.Name</h3>
+
+                        @if (!string.IsNullOrEmpty(item.Product?.Description))
+                        {
+                            <p class="item-description">@item.Product.Description</p>
+                        }
+
+                        <div class="item-price">
+                            @item.Product?.Price.ToString("N2") MAD
+                        </div>
+
+                        <div class="item-meta">
+                            <span class="saved-date">
+                                📅 @item.SavedAt.ToString("dd MMM yyyy")
+                            </span>
+                        </div>
+
+                        <div class="item-actions">
+                            <form method="post" asp-page-handler="AddToCart" class="action-form">
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <button type="submit" class="btn-add-to-cart">
+                                    🛒 Ajouter au panier
+                                </button>
+                            </form>
+
+                            <form method="post" asp-page-handler="RemoveFromSaved" class="action-form">
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <button type="submit" class="btn-remove" title="Retirer des favoris">
+                                    🗑️
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="bottom-actions">
+            <form method="post" asp-page-handler="AddAllToCart">
+                <button type="submit" class="btn-add-all">
+                    🛒 Tout ajouter au panier (@Model.SavedItems.Count produits)
+                </button>
+            </form>
+
+            <a asp-page="/Index" class="btn-continue">
+                ← Continuer mes achats
+            </a>
+        </div>
+    }
+</div>
+
+<style>
+    .saved-items-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+
+    .saved-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 3rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 3px solid #f0f0f0;
+    }
+
+    .header-content h1 {
+        font-size: 2.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+    }
+
+    .heart-icon {
+        display: inline-block;
+        animation: heartbeat 1.5s infinite;
+    }
+
+    @@keyframes heartbeat {
+        0%, 100% {
+            transform: scale(1);
+        }
+
+        10% {
+            transform: scale(1.1);
+        }
+
+        20% {
+            transform: scale(1);
+        }
+    }
+
+    .subtitle {
+        color: #666;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+
+    .btn-clear-all {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ff5252 100%);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 6px rgba(255, 107, 107, 0.3);
+    }
+
+        .btn-clear-all:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(255, 107, 107, 0.4);
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 5rem 2rem;
+    }
+
+    .empty-icon {
+        font-size: 5rem;
+        margin-bottom: 1.5rem;
+        animation: float 3s ease-in-out infinite;
+    }
+
+    @@keyframes float {
+        0%, 100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-20px);
+        }
+    }
+
+    .empty-state h2 {
+        font-size: 2rem;
+        color: #333;
+        margin-bottom: 1rem;
+    }
+
+    .empty-state p {
+        font-size: 1.2rem;
+        color: #666;
+        margin-bottom: 2rem;
+    }
+
+    .btn-continue-shopping {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem 2.5rem;
+        border-radius: 50px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+        .btn-continue-shopping:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+            color: white;
+        }
+
+    .saved-items-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .saved-item-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+        .saved-item-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+
+    .card-badge {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        background: linear-gradient(135deg, #ff1744 0%, #f50057 100%);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        z-index: 10;
+        box-shadow: 0 2px 8px rgba(255, 23, 68, 0.3);
+    }
+
+    .item-image {
+        width: 100%;
+        height: 350px;
+        overflow: hidden;
+        background: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .item-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+    .saved-item-card:hover .item-image img {
+        transform: scale(1.1);
+    }
+
+    .placeholder-image {
+        font-size: 4rem;
+    }
+
+    .item-details {
+        padding: 1.5rem;
+    }
+
+    .item-name {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 0.5rem;
+        line-height: 1.3;
+    }
+
+    .item-description {
+        color: #666;
+        font-size: 0.95rem;
+        margin-bottom: 1rem;
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .item-price {
+        font-size: 1.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.75rem;
+    }
+
+    .item-meta {
+        color: #999;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+    }
+
+    .item-actions {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .action-form {
+        flex: 1;
+        margin: 0;
+    }
+
+    .btn-add-to-cart {
+        width: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 0.85rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 6px rgba(102, 126, 234, 0.3);
+    }
+
+        .btn-add-to-cart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+        }
+
+    .btn-remove {
+        background: #ff6b6b;
+        color: white;
+        border: none;
+        width: 45px;
+        height: 45px;
+        border-radius: 8px;
+        font-size: 1.2rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .btn-remove:hover {
+            background: #ff5252;
+            transform: scale(1.1);
+        }
+
+    .bottom-actions {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        align-items: center;
+        padding-top: 2rem;
+        border-top: 2px solid #f0f0f0;
+    }
+
+    .btn-add-all {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 1rem 3rem;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+        .btn-add-all:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+    .btn-continue {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 1.1rem;
+        padding: 1rem 2rem;
+        transition: all 0.3s ease;
+    }
+
+        .btn-continue:hover {
+            color: #764ba2;
+            transform: translateX(-5px);
+        }
+
+    @@media (max-width: 768px) {
+        .saved-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .header-content h1 {
+            font-size: 2rem;
+        }
+
+        .saved-items-grid {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        .bottom-actions {
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .btn-add-all,
+        .btn-continue {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>

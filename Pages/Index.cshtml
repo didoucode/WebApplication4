@@ -1,0 +1,693 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Boutique";
+}
+
+
+<div class="products-container">
+    <!-- Annonce du nouveau produit -->
+    @if (Model.LatestProduct != null)
+    {
+        <div class="new-product-announcement">
+            <div class="announcement-badge">
+                <span class="badge-icon">✨</span>
+                <span class="badge-text">NOUVEAU</span>
+            </div>
+
+            <div class="announcement-content">
+                <div class="announcement-left">
+                    <div class="announcement-image">
+                        @if (!string.IsNullOrEmpty(Model.LatestProduct.ImageUrl))
+                        {
+                            <img src="@Model.LatestProduct.ImageUrl" alt="@Model.LatestProduct.Name" />
+                        }
+                        else
+                        {
+                            <div class="announcement-placeholder">
+                                <span>📦</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="announcement-right">
+                    <h2 class="announcement-title">
+                        Découvrez notre nouveau produit !
+                    </h2>
+                    <h3 class="announcement-product-name">@Model.LatestProduct.Name</h3>
+
+                    @if (!string.IsNullOrEmpty(Model.LatestProduct.Description))
+                    {
+                        <p class="announcement-description">@Model.LatestProduct.Description</p>
+                    }
+
+                    @if (Model.LatestProduct.Category != null)
+                    {
+                        <span class="announcement-category">📁 @Model.LatestProduct.Category.Name</span>
+                    }
+
+                    <div class="announcement-price">
+                        @Model.LatestProduct.Price.ToString("N2") MAD
+                    </div>
+
+                    <div class="announcement-actions">
+                        <form method="post" asp-page-handler="AddToCart" class="announcement-cart-form">
+                            <input type="hidden" name="productId" value="@Model.LatestProduct.Id" />
+                            <button type="submit" class="btn-announcement-cart">
+                                🛒 Ajouter au panier
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Barre de recherche et filtres -->
+    <!-- ... reste du code ... -->
+</div>
+<div class="products-container">
+    <!-- Barre de recherche et filtres -->
+    <div class="search-section">
+        <form method="get" class="search-form">
+            <div class="search-inputs">
+                <input type="text"
+                       name="SearchString"
+                       value="@Model.SearchString"
+                       placeholder="🔍 Rechercher un produit..."
+                       class="search-input" />
+
+                <select name="SelectedCategoryId" class="category-select">
+                    <option value="">📁 Toutes les catégories</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.Id"
+                                selected="@(Model.SelectedCategoryId == category.Id)">
+                            @category.Name
+                        </option>
+                    }
+                </select>
+
+                <button type="submit" class="search-btn">Rechercher</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Grille de produits -->
+    <div class="products-grid">
+        @foreach (var product in Model.Products)
+        {
+            <div class="product-card">
+                <!-- Badge catégorie -->
+                @if (product.Category != null)
+                {
+                    <div class="category-badge">@product.Category.Name</div>
+                }
+
+                <!-- Image du produit -->
+                <div class="product-image">
+                    @if (!string.IsNullOrEmpty(product.ImageUrl))
+                    {
+                        <img src="@product.ImageUrl" alt="@product.Name" />
+                    }
+                    else
+                    {
+                        <div class="placeholder-image">
+                            <span>📦</span>
+                        </div>
+                    }
+                </div>
+
+                <!-- Détails du produit -->
+                <div class="product-details">
+                    <h3 class="product-name">@product.Name</h3>
+
+                    @if (!string.IsNullOrEmpty(product.Description))
+                    {
+                        <p class="product-description">@product.Description</p>
+                    }
+
+                    <div class="product-price">
+                        @product.Price.ToString("N2") MAD
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="product-actions">
+                        <!-- Bouton Ajouter au panier -->
+                        <form method="post" asp-page-handler="AddToCart" class="cart-form">
+                            <input type="hidden" name="productId" value="@product.Id" />
+                            <button type="submit" class="btn-add-cart">
+                                🛒 Ajouter
+                            </button>
+                        </form>
+
+                        <!-- Bouton Sauvegarder / Retirer -->
+                        @if (Model.SavedProductIds.Contains(product.Id))
+                        {
+                            <form method="post" asp-page-handler="RemoveFromSaved" class="save-btn-form">
+                                <input type="hidden" name="productId" value="@product.Id" />
+                                <button type="submit" class="btn-save saved" title="Retirer des favoris">
+                                    ❤️
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="SaveForLater" class="save-btn-form">
+                                <input type="hidden" name="productId" value="@product.Id" />
+                                <button type="submit" class="btn-save" title="Sauvegarder pour plus tard">
+                                    ❤️
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Products.Any())
+    {
+        <div class="no-results">
+            <div class="no-results-icon">🔍</div>
+            <h2>Aucun produit trouvé</h2>
+            <p>Essayez de modifier vos critères de recherche</p>
+            <a asp-page="/Index" class="btn-reset">Réinitialiser les filtres</a>
+        </div>
+    }
+</div>
+
+<style>
+    .products-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0.5rem 1rem;
+    }
+
+    .search-section {
+        margin-bottom: 3rem;
+    }
+
+    .search-form {
+        background: white;
+        padding: 2rem;
+        border-radius: 16px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .search-inputs {
+        display: grid;
+        grid-template-columns: 2fr 1fr auto;
+        gap: 1rem;
+    }
+
+    .search-input,
+    .category-select {
+        padding: 1rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+        .search-input:focus,
+        .category-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+    .search-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 1rem 2rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+    }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 2rem;
+    }
+
+    .product-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+
+    .category-badge {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        background: rgba(102, 126, 234, 0.9);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        z-index: 10;
+    }
+
+    .product-image {
+        width: 100%;
+        height: 350px;
+        overflow: hidden;
+        background: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .product-image img {
+            width: 80%;
+            height: 80%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+    .product-card:hover .product-image img {
+        transform: scale(1.1);
+    }
+
+    .placeholder-image {
+        font-size: 1rem;
+    }
+
+    .product-details {
+        padding: 1.5rem;
+    }
+
+    .product-name {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 0.5rem;
+        line-height: 1.3;
+    }
+
+    .product-description {
+        color: #666;
+        font-size: 0.95rem;
+        margin-bottom: 1rem;
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .product-price {
+        font-size: 1.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 1rem;
+    }
+
+    .product-actions {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .cart-form {
+        flex: 1;
+        margin: 0;
+    }
+
+    .btn-add-cart {
+        width: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 0.85rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 6px rgba(102, 126, 234, 0.3);
+    }
+
+        .btn-add-cart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+        }
+
+    .save-btn-form {
+        display: inline-block;
+        margin: 0;
+    }
+
+    .btn-save {
+        background: transparent;
+        border: 2px solid #ff1744;
+        color: #ff1744;
+        font-size: 1.5rem;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        padding: 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .btn-save::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 23, 68, 0.3);
+            transition: width 0.6s, height 0.6s, top 0.6s, left 0.6s;
+            transform: translate(-50%, -50%);
+        }
+
+        .btn-save:hover::before {
+            width: 100px;
+            height: 100px;
+        }
+
+        .btn-save:hover {
+            background: linear-gradient(135deg, #ff1744 0%, #f50057 100%);
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(255, 23, 68, 0.4);
+        }
+
+        .btn-save.saved {
+            background: linear-gradient(135deg, #ff1744 0%, #f50057 100%);
+            color: white;
+            border-color: #ff1744;
+        }
+
+            .btn-save.saved:hover {
+                background: transparent;
+                color: #ff1744;
+            }
+
+    .no-results {
+        text-align: center;
+        padding: 5rem 2rem;
+    }
+
+    .no-results-icon {
+        font-size: 5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .no-results h2 {
+        font-size: 2rem;
+        color: #333;
+        margin-bottom: 1rem;
+    }
+
+    .no-results p {
+        font-size: 1.2rem;
+        color: #666;
+        margin-bottom: 2rem;
+    }
+
+    .btn-reset {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem 2.5rem;
+        border-radius: 50px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+        .btn-reset:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+            color: white;
+        }
+
+    @@media (max-width: 768px) {
+        .search-inputs {
+            grid-template-columns: 1fr;
+        }
+
+        .products-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Annonce nouveau produit - Version compacte */
+    .new-product-announcement {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        padding: 1rem 1.5rem;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+        .new-product-announcement::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+            animation: shimmer 3s infinite;
+        }
+
+    @@keyframes shimmer {
+        0% {
+            transform: translateX(-100%);
+        }
+
+        100% {
+            transform: translateX(100%);
+        }
+    }
+
+    .announcement-badge {
+        position: absolute;
+        top: 0.75rem;
+        left: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        background: rgba(255, 255, 255, 0.95);
+        color: #667eea;
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 0.75rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        z-index: 2;
+    }
+
+    .badge-icon {
+        font-size: 1rem;
+        animation: rotate 3s linear infinite;
+    }
+
+    @@keyframes rotate {
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .announcement-content {
+        display: grid;
+        grid-template-columns: 120px 1fr;
+        gap: 1.5rem;
+        align-items: center;
+        position: relative;
+        z-index: 1;
+    }
+
+    .announcement-left {
+        display: flex;
+        justify-content: center;
+    }
+
+    .announcement-image {
+        width: 100%;
+        height: 120px;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .announcement-image img {
+            width: 85%;
+            height: 85%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+    .new-product-announcement:hover .announcement-image img {
+        transform: scale(1.1);
+    }
+
+    .announcement-placeholder {
+        font-size: 3rem;
+    }
+
+    .announcement-right {
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+    }
+
+    .announcement-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 0.3rem;
+        opacity: 0.95;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .announcement-product-name {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-bottom: 0.3rem;
+        line-height: 1.2;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .announcement-description {
+        font-size: 0.9rem;
+        line-height: 1.4;
+        margin-bottom: 0.5rem;
+        opacity: 0.95;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .announcement-category {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.2);
+        padding: 0.3rem 0.7rem;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        margin-bottom: 0.5rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .announcement-price {
+        font-size: 1.8rem;
+        font-weight: bold;
+        margin: 0 1rem 0 0;
+        text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+        white-space: nowrap;
+    }
+
+    .announcement-actions {
+        margin: 0;
+    }
+
+    .announcement-cart-form {
+        display: inline-block;
+        margin: 0;
+    }
+
+    .btn-announcement-cart {
+        background: white;
+        color: #667eea;
+        border: none;
+        padding: 0.8rem 1.8rem;
+        border-radius: 25px;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+        white-space: nowrap;
+    }
+
+        .btn-announcement-cart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            background: #f8f9fa;
+        }
+
+    @@media (max-width: 968px) {
+        .announcement-content {
+            grid-template-columns: 100px 1fr;
+            gap: 1rem;
+        }
+
+        .announcement-image {
+            height: 100px;
+        }
+
+        .announcement-right {
+            flex-wrap: wrap;
+        }
+
+        .announcement-product-name {
+            font-size: 1.2rem;
+        }
+
+        .announcement-price {
+            font-size: 1.5rem;
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .announcement-content {
+            grid-template-columns: 1fr;
+            text-align: center;
+        }
+
+        .announcement-image {
+            height: 80px;
+            width: 80px;
+            margin: 0 auto;
+        }
+
+        .announcement-right {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+    }
+</style>

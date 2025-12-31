@@ -1,0 +1,395 @@
+﻿@page
+@model WebApplication4.Pages.Cart.IndexModel
+@{
+    ViewData["Title"] = "Mon Panier";
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="container-fluid px-4 py-4">
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <div class="cart-header">
+                <h1>🛒 Mon Panier</h1>
+                @if (Model.Cart.Items.Any())
+                {
+                    <p class="text-muted">@Model.Cart.Items.Count article(s)</p>
+                }
+            </div>
+
+            @if (Model.Cart.Items.Any())
+            {
+                <div class="cart-items">
+                    @foreach (var item in Model.Cart.Items)
+                    {
+                        <div class="cart-item">
+                            <div class="item-image">
+                                @* Utiliser directement item.ImageUrl depuis Redis *@
+                                @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                {
+                                    <img src="@item.ImageUrl" alt="@item.ProductName"
+                                         style="width: 100%; height: 100%; object-fit: cover;" />
+                                }
+                                else
+                                {
+                                    <div class="no-image-small">📦</div>
+                                }
+                            </div>
+
+                            <div class="item-details">
+                                <h5 class="item-title">@item.ProductName</h5>
+
+                                <div class="item-price">
+                                    <strong>@item.UnitPrice.ToString("N2") DH</strong> / unité
+                                </div>
+                            </div>
+
+                            <div class="item-actions">
+                                <div class="quantity-control">
+                                    <label class="form-label">Quantité</label>
+                                    <span class="qty-display">@item.Quantity</span>
+                                </div>
+
+                                <div class="item-subtotal">
+                                    <strong>@item.TotalPrice.ToString("N2") DH</strong>
+                                </div>
+
+                                <form method="post" asp-page-handler="Remove" class="remove-form">
+                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                    <button type="submit" class="btn btn-link text-danger btn-remove">
+                                        🗑️ Supprimer
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="cart-actions-bottom">
+                    <form method="post" asp-page-handler="Clear"
+                          onsubmit="return confirm('Voulez-vous vraiment vider le panier ?')">
+                        <button type="submit" class="btn btn-outline-danger">
+                            🗑️ Vider le panier
+                        </button>
+                    </form>
+
+                    <a asp-page="/Index" class="btn btn-outline-primary">
+                        ← Continuer mes achats
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="empty-cart">
+                    <div class="empty-icon">🛒</div>
+                    <h3>Votre panier est vide</h3>
+                    <p class="text-muted">Découvrez nos produits et commencez vos achats !</p>
+                    <a asp-page="/Index" class="btn btn-primary btn-lg mt-3">
+                        🛍️ Voir les produits
+                    </a>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            @if (Model.Cart.Items.Any())
+            {
+                <div class="cart-summary">
+                    <h4>📋 Résumé de la commande</h4>
+                    <hr />
+
+                    <div class="summary-line">
+                        <span>Sous-total (@Model.Cart.Items.Count article(s))</span>
+                        <strong>@Model.SubTotal.ToString("N2") DH</strong>
+                    </div>
+
+                    <div class="summary-line">
+                        <span>TVA (20%)</span>
+                        <strong>@Model.Tax.ToString("N2") DH</strong>
+                    </div>
+
+                    <hr />
+
+                    <div class="summary-total">
+                        <span>Total</span>
+                        <strong class="total-amount">@Model.Total.ToString("N2") DH</strong>
+                    </div>
+
+                    <button class="btn btn-warning btn-lg w-100 mt-3">
+                        🛒 Passer la commande
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+<style>
+    .cart-header {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+        .cart-header h1 {
+            margin: 0;
+            color: #2c3e50;
+        }
+
+    .cart-items {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .cart-item {
+        display: flex;
+        gap: 20px;
+        padding: 20px 0;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+
+    .item-image {
+        width: 150px;
+        height: 150px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #f8f9fa;
+    }
+
+        .item-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .no-image-small {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        background: #e9ecef;
+    }
+
+    .item-details {
+        flex-grow: 1;
+    }
+
+    .item-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .item-description {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+    }
+
+    .item-price {
+        font-size: 1.1rem;
+        color: #667eea;
+    }
+
+    .item-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-end;
+    }
+
+    .quantity-control {
+        text-align: right;
+    }
+
+    .quantity-buttons {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+    }
+
+    .qty-display {
+        font-size: 1.2rem;
+        font-weight: bold;
+        min-width: 40px;
+        text-align: center;
+        padding: 5px 15px;
+        background: #f8f9fa;
+        border-radius: 5px;
+    }
+
+    .btn-qty {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        font-size: 1.3rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .btn-qty:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+    .item-subtotal {
+        font-size: 1.3rem;
+        color: #667eea;
+    }
+
+    .btn-remove {
+        text-decoration: none;
+        font-size: 0.9rem;
+    }
+
+        .btn-remove:hover {
+            text-decoration: underline;
+        }
+
+    .cart-actions-bottom {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+        padding: 20px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .cart-summary {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        position: sticky;
+        top: 20px;
+    }
+
+    .summary-line {
+        display: flex;
+        justify-content: space-between;
+        margin: 15px 0;
+        font-size: 1rem;
+    }
+
+    .summary-total {
+        display: flex;
+        justify-content: space-between;
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin: 15px 0;
+    }
+
+    .total-amount {
+        color: #667eea;
+        font-size: 1.8rem;
+    }
+
+    .empty-cart {
+        background: white;
+        padding: 80px 40px;
+        text-align: center;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .empty-icon {
+        font-size: 6rem;
+        margin-bottom: 20px;
+    }
+
+    .suggested-products {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .suggestion-item {
+        display: flex;
+        gap: 15px;
+        padding: 15px 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+    .suggestion-image {
+        width: 80px;
+        height: 80px;
+        flex-shrink: 0;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #f8f9fa;
+    }
+
+        .suggestion-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .no-image-suggestion {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        background: #e9ecef;
+    }
+
+    .suggestion-info h6 {
+        font-size: 0.95rem;
+        margin-bottom: 5px;
+    }
+
+    .suggestion-info .price {
+        color: #667eea;
+        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    @@media (max-width: 992px) {
+        .cart-item {
+            flex-direction: column;
+        }
+
+        .item-actions {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-image {
+            width: 100%;
+            height: 200px;
+        }
+
+        .quantity-control {
+            text-align: left;
+        }
+    }
+</style>
